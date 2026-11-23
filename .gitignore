@@ -1,0 +1,7 @@
+# Created by the scripts
+data/
+results/
+figures/
+
+__pycache__/
+.DS_Store

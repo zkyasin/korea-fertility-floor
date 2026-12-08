@@ -1,0 +1,180 @@
+% Project report. Build from this folder: tectonic report.tex (figures come from ../figures, made by src/).
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[compact,small]{titlesec}
+\usepackage[authoryear,round]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\graphicspath{{../figures/}}
+\newcommand{\code}[1]{\mbox{\texttt{\detokenize{#1}}}}  % file names, never split
+\setlength{\parskip}{3pt}
+\setlength{\bibsep}{1pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Does fertility have a floor?}\\[3pt]
+{\large South Korea and the UN's Bayesian population projections}\\[8pt]
+Alfred De Villmorin, Antoine Mannes, Ya-sin Zenk, Hippolite Maillot, Maximilien Sorret\\[2pt]
+{\small Forecasting and Predictive Analytics, MSc in Data Sciences and Business Analytics, ESSEC \& CentraleSupélec. December 2026.}\\
+{\small Code: \url{https://github.com/zkyasin/korea-fertility-floor}}
+\end{center}
+
+\begin{abstract}
+\noindent Since 2014 the United Nations has published probabilistic population projections built on a Bayesian model of fertility. In this model, low fertility stops falling and is then pulled back toward about 1.6 children per woman. South Korea, at 0.72 in 2023, is the hardest test of this assumption. We study it with four numerical experiments, three of them on our own re-implementation of the UN model. In real time, the UN's intervals were too high for many low-fertility countries, although the model looks well calibrated in hindcast. The rebound target is learned from other countries and cannot be tested on Korean data. Without the rebound, Korea has about 3 million fewer people in 2098.
+\end{abstract}
+
+\section{Introduction}
+
+The total fertility rate (TFR) is the number of children a woman would have if she lived through the age-specific birth rates of a given year. About 2.1 is needed for each generation to replace itself. In South Korea the TFR fell from 1.24 in 2015 to 0.72 in 2023, the lowest of any country.
+
+Figure~\ref{fig:paths} shows how the UN projected Korean fertility in its World Population Prospects (WPP), from the 2010 edition to the 2024 edition. Every edition projected a rise. Each new edition started lower, because the data had fallen, but kept the same upward shape. The rise comes from the model, not from the Korean data.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.94\textwidth]{vintage_paths.png}
+\caption{South Korea: TFR projected by each UN edition (five-year medians, lightly smoothed), against the rate measured by Statistics Korea. Every edition keeps rising to 2100. Sources: UN WPP 2010--2024; Statistics Korea.}
+\label{fig:paths}
+\end{figure}
+
+In the UN model, fertility has a floor: declines slow down and stop. It also has a spring: fertility is then pulled back toward a long-run level, 1.62 in the 2024 edition. Is this a regularity of demography or an assumption of the model? We ask three questions: were the UN's intervals right (Q1), where does the rebound come from (Q2), and what if there is none (Q3)? We answer them with four experiments, each with its own script in \code{src/}: (1) a real-time test of the intervals the UN published; (2) our re-implementation of the UN model, refitted in hindcast, on the 2019 data and with a wider prior; (3) a Monte Carlo study of the power of the Dickey--Fuller test; (4) a counterfactual Korea without the pull. Experiments 2 and 4 need a model we can refit and change, so we re-implemented the UN model.
+
+\section{The UN model and our re-implementation}
+\label{sec:model}
+
+\paragraph{Population.} The UN projects population with the cohort-component method, $n_{t+1} = P_t\, n_t + m_t$, where $n_t$ is the population by age and sex, $P_t$ applies survival and births, and $m_t$ is net migration. The uncertainty comes from the inputs, projected by Bayesian hierarchical models: fertility, life expectancy and, since WPP 2024, migration \citep{azose2016, welch2022}. All outputs come from the same 2,000 simulated trajectories \citep{raftery2014}. Over long horizons most of the uncertainty comes from fertility, so we focus on it.
+
+\paragraph{Fertility.} The model of \citet{alkema2011} splits each country's history into phases. Phase I, high fertility before the decline, is not modelled. In Phase II, the transition, the TFR $f_{c,t}$ of country $c$ falls by an amount that depends on its current level:
+\begin{equation}
+f_{c,t+1} = f_{c,t} - g(f_{c,t}) + \varepsilon_{c,t}, \qquad
+g(f) = \frac{d_c}{1 + e^{-k_3 (f - \Delta_{c4} - \Delta_{c3}/2)}} - \frac{d_c}{1 + e^{-k_1 (f - U_c + \Delta_{c1}/2)}},
+\label{eq:phase2}
+\end{equation}
+with $k_i = 2\ln 9/\Delta_{ci}$ and $U_c = \sum_{i=1}^{4} \Delta_{ci}$ the level at which the decline starts. The double-logistic $g$ makes the decline slow at high levels, fastest in the middle, and fade out as fertility approaches the end level $\Delta_{c4} \geq 1$. This is the floor. Phase III starts after two consecutive increases below 2. Fertility then follows an AR(1) process around a country-specific long-run level:
+\begin{equation}
+f_{c,t+1} = \mu_c + \rho_c\,(f_{c,t} - \mu_c) + \varepsilon_{c,t}, \qquad \mu_c \sim \mathcal{N}(\bar\mu, \sigma_\mu^2).
+\label{eq:phase3}
+\end{equation}
+This is the spring. WPP 2010 fixed $\mu_c$ at 2.1. Since WPP 2012 it is estimated: the world mean $\bar\mu$, with prior $U(0, 2.1)$, is learned from the countries already in Phase III. In WPP 2024 there are 39 of them, mostly in Europe, and $\bar\mu = 1.62$ \citep{un2024}. Time steps are five-year periods, and no path may fall below 0.5.
+
+\paragraph{The predictive distribution.} Let $y$ be the observed fertility of all countries, $\theta$ the parameters, $\tilde y$ future fertility and $M$ the model, with its floor and spring. The forecast is the posterior predictive distribution
+\begin{equation}
+p(\tilde y \mid y, M) = \int p(\tilde y \mid \theta, M)\, p(\theta \mid y, M)\, d\theta .
+\label{eq:predictive}
+\end{equation}
+It has no closed form, so it is computed by Monte Carlo. MCMC gives draws of $\theta$ from the posterior. Each draw simulates one future path, with new random shocks. The median and the intervals are quantiles of these paths. The intervals therefore include the uncertainty about $\theta$. They do not include the uncertainty about $M$: the model assumes that the spring exists.
+
+\paragraph{Our re-implementation.} We wrote a simplified version of the UN model (\code{src/minitfr.py}) in NumPyro. We fitted it to the WPP 2024 estimates for 236 countries, by five-year period from 1950--55 to 2020--25, with the NUTS sampler (2 chains of 1,000 draws after 1,000 warm-up draws). There were no divergences, and $\hat R \leq 1.01$ for all world parameters.
+
+$\theta$ has 1,194 components: 14 world parameters and 5 per country. The 5 country parameters are the end level of the decline $\Delta_{c4}$, two parameters for its shape, its maximum pace $d_c$, and the long-run level $\mu_c$. The world parameters are the means and spreads of these country parameters, the size of the Phase II noise, and for Phase III $\bar\mu$, $\sigma_\mu$, $\rho$ and the size of the shocks. The UN also gives each country its own persistence $\rho_c$; we share one $\rho$ across countries.
+
+The prior is hierarchical. Country parameters are drawn from world distributions, as $\mu_c$ in~(\ref{eq:phase3}). Countries with little data then learn from the others, which \citet{bijak2016} call borrowing strength. The world parameters have weakly informative normal and half-normal priors, except two uniform priors taken from the UN: $\bar\mu \sim U(0, 2.1)$ and $\rho \sim U(0, 1)$. The two floors, $\Delta_{c4} \geq 1$ and 0.5, are built into the model rather than the prior. Our simpler phase rule puts 58 countries in Phase III, against 39 for the UN, and past data are treated as exact.
+
+Korea has never had two consecutive increases below 2: since 2000 its five-year TFR went 1.25, 1.18, 1.23, 1.00, 0.76. It is still in Phase II, so no Korean data inform its $\mu_c$. It is drawn from the world distribution, whose mean is $\bar\mu = 1.53$ (95\% credible interval 1.19--1.75). The persistence is $\rho = 0.90$ per five years, about 0.98 a year. In a projection, Korea is already below the end level of the decline, so the modelled decline has almost stopped. Each simulated path then moves with random shocks and switches to Phase III at its first increase below 2.
+
+\section{Q1: were the UN's intervals right?}
+
+\subsection{Experiment 1: a real-time test}
+\label{sec:realtime}
+
+A real-time test compares a forecast, as published, with what happened later. We took the medians and 95\% intervals that four UN editions (2012, 2015, 2017, 2019) published for 2020--25 and compared them with the outcome (\code{src/interval_misses.py}, \code{src/coverage.py}).
+
+For Korea (Figure~\ref{fig:misses}), fertility averaged 0.77 in 2020--25. This is the mean of Statistics Korea's annual rates from mid-2020 to mid-2025, because UN periods run from mid-year to mid-year. The UN's current estimate is 0.76. Both are below the 95\% lower bound of all four editions: 0.93, 1.13, 1.07 and 0.81. The misses started before COVID: two of the three editions that forecast 2015--20 missed it too. The error is in the floor, not in the spring: each edition expected the fall to stop, around 1.1 for the 2019 edition. The two editions published after the fall, in 2022 and 2024, were right for the next year: 0.72 in 2023 and 0.80 in 2025 are inside their intervals.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.78\textwidth]{interval_misses.png}
+\caption{South Korea: UN interval forecasts of the TFR against what happened. Left: the 2015--20 period, before COVID. Middle: 2020--25. Right: the first year after each of the two recent editions. Observed period values average Statistics Korea's annual rates. Sources: UN WPP 2012--2024; Statistics Korea.}
+\label{fig:misses}
+\end{figure}
+
+Korea is not an isolated case. For each edition, we grouped the countries below 2.1 by their fertility at the time: below 1.5 (24 to 31 countries) and from 1.5 to 2.1 (43 to 67). In every edition and in both groups, 26--37\% of the countries ended 2020--25 below the 95\% interval, and 0--4\% above it. With calibrated intervals, we would expect 2.5\% on each side. Overall, the published intervals covered only 61--68\% of the countries below 2.1. Below 1.5, most misses are in East Asia (Hong Kong, Macao, Taiwan, Singapore, Japan, Korea). These errors are not independent: fertility fell in almost every country after 2015. This common shock is what intervals built country by country do not capture.
+
+\subsection{Experiment 2: our model in hindcast}
+\label{sec:hindcast}
+
+The UN validated its model out of sample and found well-calibrated intervals \citep{alkema2011, raftery2014}. Would such a validation have caught the misses? We repeated it with our re-implementation.
+
+\emph{Method.} We refitted the model on the data up to 2000--05 only, with the same priors and sampler. We then simulated 2,000 paths per country for 2005--10 to 2020--25, which gives horizons of 5 to 20 years. The 95\% interval is given by the 2.5\% and 97.5\% quantiles of the paths. A country is covered if its WPP 2024 estimate falls inside.
+
+\emph{Result.} For the 96 countries below 2.1 in 2000--05, our intervals cover 94--97\% of outcomes at every horizon (Figure~\ref{fig:hindcast}), against 61--68\% for the UN's intervals as published. The two numbers are not comparable. A hindcast is scored with today's data; a real-time test uses the data the forecaster had at the time. We therefore reran our model in the conditions of the 2019 edition: the same starting period (2015--20), a five-year horizon and the same 91 countries (\code{src/hindcast_vs_realtime.py}). With today's revised data, it covers 92\% of outcomes. With the 2019 data as published, it covers 68\%, close to the UN's 63\%. The reason is that past data were revised: since 2019, the 2015--20 estimates of 70\% of these countries have been lowered, by 0.06 on average (Korea: from 1.11 to 1.00). The horizon also plays a part: for 2020--25, our 20-year intervals are 1.6 to 2.2 times as wide as the UN's. A hindcast on revised data is not enough to validate a forecasting model.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\textwidth]{validation.png}
+\caption{Hindcast coverage of our re-implementation, fitted to data up to 2000--05, against the UN's 95\% intervals as published (blue points, one per edition, countries below 2.1). Sources: our re-implementation; UN WPP 2012--2024.}
+\label{fig:hindcast}
+\end{figure}
+
+\section{Q2: where does the rebound come from?}
+\label{sec:q2}
+
+\paragraph{Experiment 2, continued: the prior.} Korea's long-run level is drawn from the world distribution, so its rebound target is $\bar\mu$ on average. Could this target come from the prior bound of 2.1? We refitted the model with a much wider prior, $\bar\mu \sim U(0, 4)$. The posterior barely moves: 1.53 (1.24--1.74), against 1.53 (1.19--1.75). The upper bound of 2.1 plays no role: the target comes from the data of the countries already in Phase III. With data up to 2005 only, its 95\% interval was 0.46--1.91. These data are still changing. Sixteen of the UN's 39 Phase III countries fell below the 2019 edition's interval for 2020--25, and the UN's own estimate of $\bar\mu$ fell from 1.78 in WPP 2019 to 1.62 in WPP 2022.
+
+\paragraph{Experiment 3: can Korea's own data detect the pull?} If the UN is right, Korean fertility follows an AR(1) toward 1.62. The WPP 2024 median path, from 0.72 in 2023 to 1.30 in 2100, implies a persistence of $\rho = 0.987$ a year: 1.3\% of the gap is closed each year. We simulated AR(1) series for several values of $\rho$, 20,000 per value, and applied the Dickey--Fuller test with a constant at the 5\% level (\code{src/unit_root_power.py}). Its null hypothesis is a random walk, $\rho = 1$; rejecting it means detecting the pull. Table~\ref{tab:power} gives the probability of a rejection.
+
+\begin{table}[ht]
+\centering\small
+\caption{Probability that a Dickey--Fuller test (5\% level, simulated critical values) detects mean reversion, by annual persistence $\rho$ and length of the series. 0.987 is the pace of the UN path for Korea.}
+\label{tab:power}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$\rho$ & 0.80 & 0.85 & 0.90 & 0.95 & 0.987 & 1 (no pull) \\
+\midrule
+35 years of data & 19\% & 13\% & 9\% & 6\% & 5.1\% & 5\% \\
+100 years of data & 88\% & 64\% & 33\% & 12\% & 6.1\% & 5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the UN's pace, the test detects the pull 5\% of the time with 35 years of data and 6\% with 100 years: no more often than a false alarm. On one country's data, a pull of 1.3\% a year cannot be told apart from a random walk. Our own estimate, 0.98 a year, gives the same result. The rebound therefore does not come from Korea's data. It comes from the structure of the model and from other countries. This is the point made by \citet{grimmer2024} about election forecasts: with few, correlated events, evaluating a probabilistic forecast can take decades.
+
+\section{Q3: what if there is no rebound?}
+\label{sec:q3}
+
+\paragraph{Experiment 4.} We reran our model with one change: for Korea, Phase III is a random walk ($\rho = 1$), so nothing pulls fertility back. We kept the same random draws as in the standard run, so the only difference between the two runs is the pull. We then projected Korea's population with our own cohort-component model, from the 2023 population, with UN medians for mortality, migration, the age pattern of fertility and the sex ratio at birth. To check this projection, we fed it the UN's median fertility: it gives 10.07 billion people in the world in 2098, against 10.20 billion for the UN.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.76\textwidth]{korea_no_rebound.png}
+\caption{South Korea with and without the pull. Without it, Phase III is a random walk ($\rho = 1$), floored at 0.5 as in the UN model, with the same random draws. Mortality and migration at UN medians. Sources: our re-implementation; UN WPP 2024.}
+\label{fig:norebound}
+\end{figure}
+
+Figure~\ref{fig:norebound} shows the result. Without the pull, median fertility in 2098 is 0.86 instead of 1.30, and 63\% of the paths are still below 1. Korea's population falls from 51.7 million in 2023 to 20.5 million in 2098 with the pull (95\%: 15.4--30.5), close to the UN median of 22.3 million. Without the pull it falls to 17.5 million (14.9--27.2), the same as the UN's constant-fertility variant (17.8 million). For Korea alone, the pull adds about 3 million people by 2098, and the two intervals overlap. The effect is larger across countries. For the 26 countries and areas below 1.3 in 2023, the UN's medium and constant-fertility variants differ by 145 million people in 2100, 107 million of them in China (\code{src/stakes_2100.py}).
+
+\section{Discussion}
+
+\paragraph{Korea is rising again.} Korean fertility rose to 0.75 in 2024 and 0.80 in 2025, and about 0.9 is expected for 2026 (births from January to August up 14.5\% on a year earlier). The value for 2025 was inside the WPP 2024 forecast (median 0.75, 80\% interval 0.61--0.88). But the rise is several times faster than the UN path, which gains about 0.013 a year, so the model's slow pull explains little of it. The official 2025 birth statistics point to a catch-up of births postponed during COVID, when many weddings were delayed \citep{kostat2026}. The birth rate of women aged 35--39 rose by 13\% (from 46.0 to 52.1 per 1,000), and about 70\% of the rise came from mothers aged 35 and over. First births rose faster than second births (8.6\% against 4.4\%). A catch-up and a lasting rebound both predict a rise now. They differ on where it stops. Taiwan, which also has very low fertility, fell to 0.70 in 2025. Across countries, fertility that started between 1.45 and 2.05 has kept falling on average \citep{coffey2026}.
+
+\paragraph{Why the model ignores what is specific to Korea.} In the discussion we were asked why the model ignores factors specific to Korea: late and declining marriage (births outside marriage are rare in Korea), the cost of education and housing, long working hours, the unequal sharing of household work. There are three reasons. First, the model uses only each country's past TFR, with no other variable. This is a design choice: it must run on more than 230 countries with comparable data, and any covariate would itself need a forecast to 2100. Second, Korea's own data only shape its Phase II parameters. Korea has no Phase III data, so its long-run level $\mu_c$ comes from other countries. Third, the assumption that Korea will behave like them is part of $M$, not of $\theta$, so the intervals do not reflect the chance that it is wrong. Once Korea enters Phase III, its own data will move its $\mu_c$, but slowly (Section~\ref{sec:q2}).
+
+\paragraph{Limits of our work.} Our re-implementation simplifies the UN model: one shared $\rho$, a simpler phase rule and exact past data. The hindcast and the counterfactual depend on these choices; the real-time test and the power study do not. Our population projections keep mortality and migration at UN medians, so they show the effect of fertility alone.
+
+\section{Conclusion}
+
+Does fertility have a floor? In the UN model, yes, by construction: declines stop, then fertility is pulled toward about 1.6, a level learned from other countries. In the data, we cannot tell yet. Korea's series is too short to detect the pull, the countries the target is learned from are themselves falling, and the UN's real-time intervals were too high for many low-fertility countries. The probabilistic projections are still a real improvement on the old variants of $\pm 0.5$ child, which spanned 7.0 to 14.4 billion people in 2100 with no probability attached. But their intervals should be read as a lower bound on the uncertainty, because they take the rebound as given. For the very long run, the UN's own authors turned to expert judgement \citep{raftery2023}.
+
+{\small
+\begin{thebibliography}{99}
+\bibitem[Alkema et~al.(2011)]{alkema2011} Alkema, L., Raftery, A.~E., Gerland, P., Clark, S.~J., Pelletier, F., Buettner, T. \& Heilig, G.~K. (2011). Probabilistic projections of the total fertility rate for all countries. \emph{Demography}, 48(3), 815--839.
+\bibitem[Azose et~al.(2016)]{azose2016} Azose, J.~J., Ševčíková, H. \& Raftery, A.~E. (2016). Probabilistic population projections with migration uncertainty. \emph{PNAS}, 113(23), 6460--6465.
+\bibitem[Bijak \& Bryant(2016)]{bijak2016} Bijak, J. \& Bryant, J. (2016). Bayesian demography 250 years after Bayes. \emph{Population Studies}, 70(1), 1--19.
+\bibitem[Coffey et~al.(2026)]{coffey2026} Coffey, D., Geruso, M., Spears, D. \& Vyas, S. (2026). Does fertility stabilize at low levels? NBER Working Paper 35824.
+\bibitem[Grimmer et~al.(2024)]{grimmer2024} Grimmer, J., Knox, D. \& Westwood, S.~J. (2024). Assessing the reliability of probabilistic US presidential election forecasts may take decades. Working paper.
+\bibitem[Raftery et~al.(2014)]{raftery2014} Raftery, A.~E., Alkema, L. \& Gerland, P. (2014). Bayesian population projections for the United Nations. \emph{Statistical Science}, 29(1), 58--68.
+\bibitem[Raftery \& Ševčíková(2023)]{raftery2023} Raftery, A.~E. \& Ševčíková, H. (2023). Probabilistic population forecasting: short to very long-term. \emph{International Journal of Forecasting}, 39(1), 73--97.
+\bibitem[Statistics Korea(2026)]{kostat2026} Statistics Korea, Ministry of Data and Statistics (2026). 2025 birth statistics (26 August 2026) and monthly population trends (August and October 2026).
+\bibitem[United Nations(2024)]{un2024} United Nations, Population Division (2024). \emph{World Population Prospects 2024: Methodology of the United Nations population estimates and projections}. Editions 2010 to 2024 from the official \texttt{wpp} data packages (CRAN; \url{https://github.com/PPgp}).
+\bibitem[Welch \& Raftery(2022)]{welch2022} Welch, N.~G. \& Raftery, A.~E. (2022). Probabilistic forecasts of international bilateral migration flows. \emph{PNAS}, 119(35).
+\end{thebibliography}
+}
+
+\end{document}

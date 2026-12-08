@@ -8,8 +8,8 @@ Also prints two numbers used on other slides:
 import matplotlib.pyplot as plt
 import numpy as np
 
-from common import (BLUE, BLUE_LIGHT, INK, INK_SOFT, JUMP_OFF, fig_size, footnote, forecasts_2020_25,
-                    header, save, use_chart_style)
+from common import (BLUE, BLUE_LIGHT, INK, INK_SOFT, JUMP_OFF, fig_size, forecasts_2020_25,
+                    save, use_chart_style)
 
 TARGET = "2020-2025"
 GROUPS = [("below 1.5", 0.0, 1.5), ("1.5 to 2.1", 1.5, 2.1)]
@@ -85,8 +85,4 @@ ax.set_yticks(range(0, 51, 10))
 ax.set_ylabel("Share of countries (%)")
 ax.grid(axis="x", visible=False)
 ax.legend(loc="upper left", fontsize=12.5)
-header(ax, f"Countries whose {TARGET} fertility ended below the lower bound of the UN's 95% interval")
-footnote(fig, ax, "Observed 2020-25 values: current UN estimates (World Population Prospects 2024). Almost no "
-                  "country ended above the upper bound (0-4%): the errors go one way.\n"
-                  "Sources: UN World Population Prospects 2012-2024.")
 save(fig, "coverage")

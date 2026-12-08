@@ -24,6 +24,9 @@ Python 3.12.
 
 Charts go to `figures/`. Add `--slides` to get the slide version in `figures/slides/`.
 
+The report is `report/report.tex`, built from the charts in `figures/` with
+[Tectonic](https://tectonic-typesetting.github.io): `cd report && tectonic -X compile report.tex`.
+
 ## Contents
 
 The talk rests on four experiments: (1) a real-time test of the UN's past intervals, (2) our

@@ -18,7 +18,7 @@ import pyreadr
 from matplotlib.lines import Line2D
 
 from common import (DATA, INK, INK_SOFT, JUMP_OFF, KOREA, NEUTRAL, OBSERVED, OURS, OURS_LIGHT, RESULTS,
-                    SLIDES, UN, fig_size, footnote, forecasts_2020_25, header, save, use_chart_style)
+                    SLIDES, UN, fig_size, forecasts_2020_25, save, use_chart_style)
 
 use_chart_style()
 read = lambda table: list(pyreadr.read_r(str(DATA / "wpp2024" / f"{table}.rda")).values())[0]
@@ -56,7 +56,7 @@ res["validation"] = {
 }
 v = res["validation"]
 
-fig, ax = plt.subplots(figsize=fig_size((10, 5.6), slides=(8.8, 4.3)))
+fig, ax = plt.subplots(figsize=fig_size((10, 4.8), slides=(8.8, 4.3)))
 h = np.array([5, 10, 15, 20])
 ax.axhline(95, color=INK_SOFT, lw=1, ls="--")
 ax.text(12.5, 96, "nominal 95%", ha="center", va="bottom", color=INK_SOFT, fontsize=13 if SLIDES else 11.5)
@@ -72,16 +72,15 @@ if not SLIDES:  # the slide keeps the three series that carry the message
 un_points = 100 * np.array(list(un_realtime.values()))
 ax.plot(np.full(len(un_points), 20.7), un_points, "o", color=UN, ms=9, mec="white", mew=1.2, zorder=4,
         label="UN 95% intervals as published, below 2.1 (2012–19 editions)")
-ax.text(20.3, un_points.max() + 3, f"UN, real time:\n{un_points.min():.0f}–{un_points.max():.0f}%",
-        ha="right", va="bottom", fontsize=14 if SLIDES else 12, color=UN)
+y, va = (un_points.max() + 3, "bottom") if SLIDES else (un_points.mean(), "center")  # clear of the lines
+ax.text(20.3, y, f"UN, real time:\n{un_points.min():.0f}–{un_points.max():.0f}%",
+        ha="right", va=va, fontsize=14 if SLIDES else 12, color=UN)
 ax.set_xticks(h, ["2005–10", "2010–15", "2015–20", "2020–25"])
 ax.set_xlim(3.8, 21.6)
 ax.set_ylim(40, 102)
 ax.set_ylabel("Share of countries covered (%)")
 ax.set_xlabel("Forecast period (our model fitted to data up to 2000–05)")
 ax.legend(loc="lower left", fontsize=12.5 if SLIDES else 11)
-header(ax, "Hindcast coverage of our re-implementation, against the UN's intervals as published")
-footnote(fig, ax, "Sources: our NumPyro re-implementation of the UN model; UN World Population Prospects 2012-2024.")
 save(fig, "validation")
 
 # ---- Prior sensitivity (experiment 2): posterior of the world mean of the long-run level, mu_bar
@@ -104,8 +103,6 @@ ax.legend(handles=handles, loc="upper left", fontsize=13 if SLIDES else 11, fram
 ax.set_ylim(0, ax.get_ylim()[1] * (1.6 if SLIDES else 1.45))
 ax.set_xlabel(r"World mean of the long-run fertility level, $\bar{\mu}$ (children per woman)")
 ax.set_ylabel("Density")
-header(ax, "Posterior of the world mean of the long-run fertility level")
-footnote(fig, ax, "Source: our NumPyro re-implementation of the UN model, fitted to UN WPP 2024.")
 save(fig, "mu_prior")
 
 # ---- Fertility to 2100, our model against the UN, four countries
@@ -131,7 +128,6 @@ for ax, (name, code) in zip(axs, {"France": 250, "Nigeria": 566, "China": 156, "
                             "un": [float(u.tfr.iloc[-1]), float(u.tfr_95l.iloc[-1]), float(u.tfr_95u.iloc[-1])]}
 axs[0].set_ylabel("Children per woman")
 axs[0].legend(loc="upper right", fontsize=10)
-footnote(fig, axs[0], "Sources: our NumPyro re-implementation; UN World Population Prospects 2024.")
 save(fig, "fans")
 
 # ---- Cohort-component projection: 21 five-year age groups (the last one open), 15 steps from 2023.
@@ -241,8 +237,6 @@ ax.plot(yu, un_world.loc[yu, "pop"] / 1e6, color=UN, lw=1.8, label="UN median")
 ax.set_ylabel("World population (billions)")
 ax.set_xlim(2023, 2100)
 ax.legend(loc="upper left", fontsize=10.5)
-header(ax, "World population: only fertility random, mortality and migration at UN medians")
-footnote(fig, ax, "Sources: our NumPyro re-implementation; UN World Population Prospects 2024.")
 save(fig, "world")
 
 # ---- Experiment 4: Korea without the rebound, same random draws as the standard run
@@ -278,7 +272,7 @@ def draw(ax, x, with_pull, without_pull, start=None):
     ax.plot(x, pad(np.median(without_pull, 0)), color=INK_SOFT, lw=2.4, ls="--")
 
 
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=fig_size((12, 5.6), slides=(8.8, 4.6)), gridspec_kw={"wspace": 0.28})
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=fig_size((10, 4.6), slides=(8.8, 4.6)), gridspec_kw={"wspace": 0.28})
 fig.subplots_adjust(top=0.74)
 u = un[(un.country_code == KOREA) & un.period.isin(pers)].sort_values("year")
 past = xs_hist >= 1985
@@ -300,10 +294,7 @@ fig.legend(handles=[Line2D([], [], color=OBSERVED, lw=2.4, label="Observed"),
                     Line2D([], [], color=UN, lw=1.6, ls=":", label="UN, constant fertility"),
                     Line2D([], [], color=OURS, lw=2.4, label="Our model with the pull (band: 95%)"),
                     Line2D([], [], color=INK_SOFT, lw=2.4, ls="--", label="Our model without the pull (thin: 95%)")],
-           loc="upper center", ncol=2, fontsize=13.5 if SLIDES else 10.5, bbox_to_anchor=(0.5, 1.03))
-footnote(fig, ax1, "Without the pull: Phase III as a random walk for Korea (rho = 1), floored at 0.5 child as in "
-                   "the UN model; same random draws.\nMortality and migration at UN medians. "
-                   "Sources: our re-implementation; UN WPP 2024.")
+           loc="upper center", ncol=2, fontsize=13.5 if SLIDES else 12, bbox_to_anchor=(0.5, 1.03 if SLIDES else 1.0))
 save(fig, "korea_no_rebound")
 
 with open(RESULTS / "results.json", "w") as file:

@@ -1,7 +1,7 @@
 """Shared by every script: paths, UN data readers, observed Korean fertility, chart style.
 
-Each figure script saves the report version of its chart in figures/. With --slides it saves the
-slide version in figures/slides/ instead: smaller, without title or source line.
+Each figure script saves the report version of its chart in figures/, without title or source line
+(the report's captions give them). With --slides it saves the slide version in figures/slides/.
 """
 import sys
 import warnings
@@ -103,18 +103,6 @@ def use_chart_style():
         "xtick.color": INK_SOFT, "ytick.color": INK_SOFT, "text.color": INK,
         "legend.frameon": False, "savefig.dpi": 200,
     })
-
-
-def header(ax, text):
-    """Title above the plot, report version only (on a slide, the slide title says it)."""
-    if not SLIDES:
-        ax.text(0, 1.03, text, transform=ax.transAxes, ha="left", va="bottom", fontsize=15, color=INK)
-
-
-def footnote(fig, ax, text):
-    """Sources and notes under the chart, report version only."""
-    if not SLIDES:
-        fig.text(ax.get_position().x0, 0.0, text, ha="left", va="top", fontsize=10.5, color=INK_SOFT)
 
 
 def save(fig, name):

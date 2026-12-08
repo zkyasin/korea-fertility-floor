@@ -7,7 +7,7 @@ matters is the one implied by the UN's own path for Korea, pulled from its 2023 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from common import (INK, INK_SOFT, KOREA, fig_size, footnote, header, read_annual_table, save,
+from common import (INK, INK_SOFT, KOREA, fig_size, read_annual_table, save,
                     use_chart_style)
 
 rng = np.random.default_rng(2026)
@@ -79,7 +79,4 @@ ax.set_xlim(0.695, 1.005)
 ax.set_ylim(0, 100)
 ax.set_xlabel("Persistence ρ  (1 = random walk: nothing pulls fertility back to a mean)")
 ax.set_ylabel("Chance of detecting it (%)")
-header(ax, "Probability that a Dickey-Fuller test (5% level) detects mean reversion that is really there")
-footnote(fig, ax, f"Monte Carlo with {REPLICATIONS:,} simulated annual series per point. UN pace: from the WPP 2024 "
-                  f"path for Korea, pulled toward {WORLD_MEAN}.")
 save(fig, "unit_root_power")

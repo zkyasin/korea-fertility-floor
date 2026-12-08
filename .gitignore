@@ -5,3 +5,6 @@ figures/
 
 __pycache__/
 .DS_Store
+
+# Built by tectonic
+report/*.pdf

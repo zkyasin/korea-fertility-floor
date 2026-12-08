@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 from scipy.interpolate import make_smoothing_spline
 
-from common import (INK, KOREA, KOSTAT_TFR, PERIOD_EDITIONS, SLIDES, UN, fig_size, footnote, header,
+from common import (INK, KOREA, KOSTAT_TFR, PERIOD_EDITIONS, SLIDES, UN, fig_size,
                     period_columns, read_annual_table, read_period_table, save, use_chart_style)
 
 LEADER = "#6E6E6E"  # grey lines that tie a label to its point, dark enough for a projector
@@ -67,7 +67,7 @@ def spread(values, gap):
 use_chart_style()
 size = 15 if SLIDES else 12.5  # text size: large on slides, for a projector
 plt.rcParams.update({"font.size": size, "axes.labelsize": size})
-fig, ax = plt.subplots(figsize=fig_size((11, 5.8), slides=(11, 3.55)))
+fig, ax = plt.subplots(figsize=fig_size((9, 4.2), slides=(11, 3.55)))
 
 # One blue for every edition: the labels, not shades, tell them apart.
 ends, largest_shift = {}, 0.0
@@ -111,8 +111,4 @@ ax.legend(handles=[Line2D([], [], color=INK, lw=4, label="Observed (Statistics K
                    Line2D([], [], color=UN, lw=2.8, marker="o", ms=6.5, mec="white",
                           label="UN median projection, one line per edition")],
           loc="upper left", fontsize=size, handlelength=2.2)
-header(ax, "South Korea: total fertility rate projected by each edition of the UN World Population Prospects")
-footnote(fig, ax, "Sources: UN World Population Prospects 2010-2024 (official wpp data packages); Statistics Korea. "
-                  "UN medians by five-year period, drawn at mid-period, lightly smoothed "
-                  f"(no value moves by more than 0.01). Shown to {END}; every edition keeps rising to 2100.")
 save(fig, "vintage_paths")

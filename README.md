@@ -14,6 +14,7 @@ Python 3.12.
     python src/download_data.py      # public UN data, about 40 MB, into data/
     python src/minitfr.py            # three fits of the re-implemented UN model, about a minute
     python src/experiments.py        # experiments with the model, numbers in results/results.json
+    python src/hindcast_vs_realtime.py  # our model on the footing of the UN's 2019 edition, about a minute
 
     python src/vintage_paths.py      # analyses of the UN's past editions, numbers printed
     python src/interval_misses.py
@@ -25,15 +26,20 @@ Charts go to `figures/`. Add `--slides` to get the slide version in `figures/sli
 
 ## Contents
 
-| Script | Slides | Result |
-|---|---|---|
-| `vintage_paths.py` | 2 | Every UN edition since 2010 projected a Korean rebound. |
-| `interval_misses.py` | 5 | Korea's 2020-25 fertility (0.77) fell below the 95% interval of all four editions from 2012 to 2019. |
-| `coverage.py` | 6, 7, 8 | 26-37% of below-replacement countries ended 2020-25 below the UN's 95% interval, against 2.5% expected. |
-| `unit_root_power.py` | 9 | At the pace of the UN path for Korea, a Dickey-Fuller test detects the pull back to the mean 5% of the time with 35 years of data. |
-| `stakes_2100.py` | 10 | Without the rebound, the 26 lowest-fertility countries have 145 million fewer people in 2100 (UN variants). |
-| `minitfr.py` | 7, 8, 10 | Re-implementation of the UN fertility model (Alkema et al. 2011; Raftery et al. 2014) in NumPyro. |
-| `experiments.py` | 7, 8, 10, backup | Hindcast coverage, prior sensitivity, Korea without the rebound, fertility and world population to 2100. |
+The talk rests on four experiments: (1) a real-time test of the UN's past intervals, (2) our
+re-implementation of the UN model, tested in hindcast, (3) a Monte Carlo power study of the
+Dickey-Fuller test, (4) Korea without the rebound.
+
+| Script | Experiment | Slides | Result |
+|---|---|---|---|
+| `vintage_paths.py` | | 2 | Every UN edition since 2010 projected a Korean rebound. |
+| `interval_misses.py` | 1 | 7 | Korea's 2020-25 fertility (0.77) fell below the 95% interval of all four editions from 2012 to 2019. |
+| `coverage.py` | 1 | 8, 9, 10 | 26-37% of below-replacement countries ended 2020-25 below the UN's 95% interval, against 2.5% expected. |
+| `minitfr.py` | 2, 4 | 9, 10, 12 | Re-implementation of the UN fertility model (Alkema et al. 2011; Raftery et al. 2014) in NumPyro. |
+| `experiments.py` | 2, 4 | 9, 10, 12, backup | Hindcast coverage, prior sensitivity, Korea without the rebound, fertility and world population to 2100. |
+| `hindcast_vs_realtime.py` | 2 | 9 | With the UN's 2019 data as published, our model covers 68% of 2020-25 outcomes, like the UN (63%); with today's revised data, 92%. |
+| `unit_root_power.py` | 3 | 11 | At the pace of the UN path for Korea, a Dickey-Fuller test detects the pull back to the mean 5% of the time with 35 years of data. |
+| `stakes_2100.py` | 4 | 12 | Without the rebound, the 26 lowest-fertility countries have 145 million fewer people in 2100 (UN variants). |
 
 `common.py` holds the paths, the UN data readers and the chart style.
 

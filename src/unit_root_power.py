@@ -1,4 +1,4 @@
-"""Slide 9: a few decades of data cannot tell mean reversion from a random walk.
+"""Slide 11 (experiment 3): a few decades of data cannot tell mean reversion from a random walk.
 
 Monte Carlo: simulate x_t = rho * x_(t-1) + e_t (mean-reverting if rho < 1, random walk if rho = 1)
 and count how often a Dickey-Fuller test (constant, 5% level) rejects the random walk. The rho that

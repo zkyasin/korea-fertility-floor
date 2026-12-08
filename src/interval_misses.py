@@ -1,4 +1,4 @@
-"""Slide 5: Korean fertility fell below the UN's 95% intervals, even before COVID.
+"""Slide 7 (experiment 1): Korean fertility fell below the UN's 95% intervals, even before COVID.
 
 For a target period, compares each UN edition's interval (median, 80%, 95%) with the fertility
 observed afterwards. Report version: 2015-20, 2020-25 and the two recent editions. Slide version:
@@ -66,19 +66,22 @@ for ax, (title, xlabel, items) in zip(axes, drawn):
         ax.vlines(i, f["lo95"], f["hi95"], color=BLUE, lw=2)
         ax.vlines(i, f["lo80"], f["hi80"], color=BLUE_LIGHT, lw=9)
         ax.plot(i, f["median"], "o", color=BLUE, ms=9, mec="white", mew=1.5, zorder=3)
-        ax.text(i + 0.1, f["lo95"], f"{f['lo95']:.2f}", va="center", fontsize=11.5, color=INK_SOFT)
+        near = f["lo95"] - obs < 0.1  # a bound just above the observed line: label it above the end
+        ax.text(i + 0.1, f["lo95"] + (0.015 if near else 0), f"{f['lo95']:.2f}", va="bottom" if near else "center",
+                fontsize=15 if SLIDES else 11.5, color=INK_SOFT)
         if len(set(o for _, _, o in items)) > 1:  # one observed value per forecast
             ax.plot(i, obs, "D", color=INK, ms=8, zorder=4)
             ax.text(i - 0.12, obs, f"{obs:.2f}", ha="right", va="center", fontsize=12, color=INK)
     if len(set(o for _, _, o in items)) == 1:  # same target for every edition
         obs = items[0][2]
         ax.axhline(obs, color=INK, lw=2.5, zorder=2)
-        ax.text(len(items) - 0.55, obs - 0.035, f"Observed: {obs:.2f}", ha="right", va="top",
-                fontsize=12.5, color=INK)
-    suffix = " edition" if SLIDES else ""
-    ax.set_xticks(range(len(items)),
-                  [f"{label}{suffix}\n{verdict(f, obs)}" for label, f, obs in items], fontsize=12)
-    ax.set_xlabel("UN edition, each forecasting 2020–25" if SLIDES else xlabel, fontsize=12, color=INK_SOFT)
+        ax.text(-0.5, obs - 0.035, f"Observed: {obs:.2f}", ha="left", va="top",
+                fontsize=16 if SLIDES else 12.5, color=INK)
+    # On the slide every edition missed, which the black line shows: the tick names the edition only.
+    ticks = [f"{label} edition" if SLIDES else f"{label}\n{verdict(f, obs)}" for label, f, obs in items]
+    ax.set_xticks(range(len(items)), ticks, fontsize=15 if SLIDES else 12)
+    ax.set_xlabel("UN edition, each forecasting 2020–25" if SLIDES else xlabel, fontsize=15 if SLIDES else 12,
+                  color=INK_SOFT)
     ax.set_xlim(-0.6, len(items) - 0.4)
     if not SLIDES:
         ax.set_title(title, pad=12)
@@ -91,7 +94,7 @@ fig.legend(handles=[Line2D([], [], marker="o", ls="", color=BLUE, ms=9, label="U
                     Line2D([], [], color=BLUE, lw=2, label="95% interval (lower bound labelled)"),
                     Line2D([], [], color=INK, lw=2.5, marker=None if SLIDES else "D", ms=8, label="Observed")],
            loc="upper left", bbox_to_anchor=(axes[0].get_position().x0 - 0.01, 1.0),
-           ncol=2 if SLIDES else 4, fontsize=12.5)
+           ncol=2 if SLIDES else 4, fontsize=15 if SLIDES else 12.5)
 if not SLIDES:
     fig.text(axes[0].get_position().x0, 1.01,
              "South Korea: UN interval forecasts of the total fertility rate vs what happened",

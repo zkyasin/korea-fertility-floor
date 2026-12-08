@@ -1,9 +1,9 @@
-"""Slide 6: not just Korea. Share of below-replacement countries whose 2020-25 fertility ended below
+"""Slide 8 (experiment 1): not just Korea. Share of below-replacement countries whose 2020-25 fertility ended below
 each UN edition's 95% interval; about 2.5% would if the intervals were well calibrated.
 
 Also prints two numbers used on other slides:
-- slide 7: real-time coverage for all countries below 2.1, the group of our hindcast;
-- slide 8: which of the 39 countries that set the UN's long-run level ended below too.
+- slide 9: real-time coverage for all countries below 2.1, the group of our hindcast;
+- slide 10: which of the 39 countries that set the UN's long-run level ended below too.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -55,10 +55,10 @@ for r in results:
 for r in results:
     if r["group"] == "below 1.5":
         print(f"  {r['edition'].upper()}, below the lower bound: {'; '.join(r['below_names'])}")
-print("Real-time coverage of the 95% interval, all countries below 2.1 at the time (slide 7):")
+print("Real-time coverage of the 95% interval, all countries below 2.1 at the time (slide 9):")
 for edition, n, inside in below_replacement:
     print(f"  {edition.upper()}: {inside:.0%} of {n} countries")
-print("Phase III countries (WPP 2024) that ended below the 2020-25 interval (slide 8):")
+print("Phase III countries (WPP 2024) that ended below the 2020-25 interval (slide 10):")
 for name, editions in sorted(phase3_below.items()):
     print(f"  {name}: editions {', '.join(editions)}")
 

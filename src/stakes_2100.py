@@ -1,4 +1,4 @@
-"""Slide 10: what the rebound assumption is worth in people in 2100.
+"""Slide 12 (experiment 4): what the rebound assumption is worth in people in 2100.
 
 UN medium variant (fertility rebounds) against its constant-fertility variant (fertility stays at
 its 2023 level), for Korea and for every country or area below 1.3 in 2023. Source: WPP 2024.

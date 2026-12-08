@@ -1,10 +1,10 @@
 """Experiments with the re-implemented UN model (minitfr.py). Run after the three fits.
 
-E1  hindcast coverage, against the UN's intervals as published (slide 7)
-E2  prior sensitivity of the long-run level mu_bar (slide 8)
-E3  fertility to 2100, our model against the UN (backup)
-E4  world population, countries independent or hit by a common shock (backup)
-E5  Korea without the rebound: Phase III as a random walk (slide 10)
+- hindcast coverage, against the UN's intervals as published (experiment 2, slide 9)
+- prior sensitivity of the long-run level mu_bar (experiment 2, slide 10)
+- fertility to 2100, our model against the UN (backup)
+- world population, countries independent or hit by a common shock (backup)
+- Korea without the rebound: Phase III as a random walk (experiment 4, slide 12)
 
 Numbers go to results/results.json. Population: cohort-component projection with UN mortality,
 migration, age pattern of fertility and sex ratio at birth (medians), from the 2023 population.
@@ -32,7 +32,7 @@ pers = [f"{y}-{y + 5}" for y in range(2025, 2100, 5)]  # projected periods
 xs_hist, xs_p = np.arange(1952.5, 2025, 5), np.arange(2027.5, 2100, 5)  # mid-periods
 res = {"rhat_full": str(full["rhat"]), "rhat_hindcast": str(hind["rhat"])}
 
-# ---- E1: hindcast. Fitted up to 2000-05, forecasts 2005-10 ... 2020-25.
+# ---- Hindcast (experiment 2). Fitted up to 2000-05, forecasts 2005-10 ... 2020-25.
 P = hind["proj"]
 truth = F[:, 11:15]
 lo95, hi95 = np.quantile(P, .025, 0), np.quantile(P, .975, 0)
@@ -59,54 +59,56 @@ v = res["validation"]
 fig, ax = plt.subplots(figsize=fig_size((10, 5.6), slides=(8.8, 4.3)))
 h = np.array([5, 10, 15, 20])
 ax.axhline(95, color=INK_SOFT, lw=1, ls="--")
-ax.text(12.5, 96, "nominal 95%", ha="center", va="bottom", color=INK_SOFT, fontsize=11.5)
-ax.axhline(80, color=INK_SOFT, lw=1, ls=":")
-ax.text(12.5, 79, "nominal 80%", ha="center", va="top", color=INK_SOFT, fontsize=11.5)
+ax.text(12.5, 96, "nominal 95%", ha="center", va="bottom", color=INK_SOFT, fontsize=13 if SLIDES else 11.5)
 ax.plot(h, 100 * np.array(v["bayes_95_lowfert"]), "-^", color=OURS, lw=2.6, ms=9,
         label=f"Our 95% intervals, the {v['n_lowfert']} countries below 2.1 in 2000–05")
 ax.plot(h, 100 * np.array(v["bayes_95"]), "-o", color=OURS_LIGHT, lw=2, ms=7, label="Our 95% intervals, all countries")
-ax.plot(h, 100 * np.array(v["bayes_80"]), "-s", color=OURS_LIGHT, lw=1.6, ms=6, alpha=.55,
-        label="Our 80% intervals, all countries")
-ax.plot(h, 100 * np.array(v["pm05_band"]), "--D", color=NEUTRAL, lw=1.5, ms=6, label="±0.5 child around our median")
+if not SLIDES:  # the slide keeps the three series that carry the message
+    ax.axhline(80, color=INK_SOFT, lw=1, ls=":")
+    ax.text(12.5, 79, "nominal 80%", ha="center", va="top", color=INK_SOFT, fontsize=11.5)
+    ax.plot(h, 100 * np.array(v["bayes_80"]), "-s", color=OURS_LIGHT, lw=1.6, ms=6, alpha=.55,
+            label="Our 80% intervals, all countries")
+    ax.plot(h, 100 * np.array(v["pm05_band"]), "--D", color=NEUTRAL, lw=1.5, ms=6, label="±0.5 child around our median")
 un_points = 100 * np.array(list(un_realtime.values()))
 ax.plot(np.full(len(un_points), 20.7), un_points, "o", color=UN, ms=9, mec="white", mew=1.2, zorder=4,
         label="UN 95% intervals as published, below 2.1 (2012–19 editions)")
-ax.text(20.3, un_points.min() - 3.5, f"UN, real time:\n{un_points.min():.0f}–{un_points.max():.0f}%",
-        ha="right", va="top", fontsize=12, color=UN)
+ax.text(20.3, un_points.max() + 3, f"UN, real time:\n{un_points.min():.0f}–{un_points.max():.0f}%",
+        ha="right", va="bottom", fontsize=14 if SLIDES else 12, color=UN)
 ax.set_xticks(h, ["2005–10", "2010–15", "2015–20", "2020–25"])
 ax.set_xlim(3.8, 21.6)
 ax.set_ylim(40, 102)
 ax.set_ylabel("Share of countries covered (%)")
 ax.set_xlabel("Forecast period (our model fitted to data up to 2000–05)")
-ax.legend(loc="lower left", fontsize=11)
+ax.legend(loc="lower left", fontsize=12.5 if SLIDES else 11)
 header(ax, "Hindcast coverage of our re-implementation, against the UN's intervals as published")
 footnote(fig, ax, "Sources: our NumPyro re-implementation of the UN model; UN World Population Prospects 2012-2024.")
 save(fig, "validation")
 
-# ---- E2: posterior of the world mean of the long-run level, mu_bar
+# ---- Prior sensitivity (experiment 2): posterior of the world mean of the long-run level, mu_bar
 res["mu_bar"] = {"B2.1": mean_ci(full["mu_bar"]), "B4": mean_ci(wide["mu_bar"]), "hind": mean_ci(hind["mu_bar"]),
                  "rho": mean_ci(full["rho"]), "n_phase3_full": int(full["in3"].sum())}
 fig, ax = plt.subplots(figsize=fig_size((10, 5.4), slides=(8.8, 4.3)))
 bins = np.linspace(0.5, 2.5, 60)
 ax.hist(full["mu_bar"], bins, density=True, color=OURS_LIGHT, alpha=.85, rwidth=.9,
-        label="Our posterior, prior U(0, 2.1) as the UN")
-ax.hist(wide["mu_bar"], bins, density=True, histtype="step", color=OURS, lw=2.2, label="Our posterior, prior U(0, 4)")
+        label="Ours, prior U(0, 2.1) as the UN")
+ax.hist(wide["mu_bar"], bins, density=True, histtype="step", color=OURS, lw=2.2, label="Ours, prior U(0, 4)")
 ax.hist(hind["mu_bar"], bins, density=True, histtype="step", color=NEUTRAL, lw=1.6, ls="--",
-        label="Our posterior, data up to 2005 only")
+        label="Ours, data up to 2005 only")
 ax.axvline(1.62, color=UN, lw=2.2)
 ax.axvline(2.1, color=INK, lw=1.2)
 handles = ax.get_legend_handles_labels()[0] + [
     Line2D([], [], color=UN, lw=2.2, label="UN, WPP 2024: 1.62"),
-    Line2D([], [], color=INK, lw=1.2, label="Replacement, 2.1 (fixed in WPP 2010)")]
-ax.legend(handles=handles, loc="upper left", fontsize=11)
-ax.set_ylim(0, ax.get_ylim()[1] * 1.45)
-ax.set_xlabel("World mean of the long-run fertility level, μ̄ (children per woman)")
+    Line2D([], [], color=INK, lw=1.2, label="Replacement level, 2.1")]
+ax.legend(handles=handles, loc="upper left", fontsize=13 if SLIDES else 11, frameon=True, facecolor="white",
+          edgecolor="none", framealpha=1)
+ax.set_ylim(0, ax.get_ylim()[1] * (1.6 if SLIDES else 1.45))
+ax.set_xlabel(r"World mean of the long-run fertility level, $\bar{\mu}$ (children per woman)")
 ax.set_ylabel("Density")
 header(ax, "Posterior of the world mean of the long-run fertility level")
 footnote(fig, ax, "Source: our NumPyro re-implementation of the UN model, fitted to UN WPP 2024.")
 save(fig, "mu_prior")
 
-# ---- E3: fertility to 2100, our model against the UN, four countries
+# ---- Fertility to 2100, our model against the UN, four countries
 un = read("tfrproj5dt")
 fig, axs = plt.subplots(1, 4, figsize=fig_size((16, 4.4), slides=(14.5, 4.0)))
 res["tfr2098"] = {}
@@ -214,7 +216,7 @@ un_world = unpop[unpop.country_code == 900].set_index("year")
 res["ccm_check"] = {"my_ccm_world_2098_with_UN_median_TFR_bn": float(ccm(un_median_tfr[None])[0, :, -1].sum() / 1e6),
                     "UN_world_2098_median_bn": float(un_world.loc[2098, "pop"] / 1e6)}
 
-# ---- E4: world population, 1,000 draws, countries independent or with a common shock
+# ---- World population, 1,000 draws, countries independent or with a common shock
 sub = np.random.default_rng(0).choice(full["proj"].shape[0], 1000, replace=False)
 pop_indep = ccm(full["proj"][sub].astype(float))
 world_indep, world_common = pop_indep.sum(1) / 1e6, ccm(full["projc"][sub].astype(float)).sum(1) / 1e6  # billions
@@ -243,7 +245,7 @@ header(ax, "World population: only fertility random, mortality and migration at 
 footnote(fig, ax, "Sources: our NumPyro re-implementation; UN World Population Prospects 2024.")
 save(fig, "world")
 
-# ---- E5: Korea without the rebound, same random draws as the standard run
+# ---- Experiment 4: Korea without the rebound, same random draws as the standard run
 no_pull = full["proj_korea_no_pull"].astype(float)
 tfr_no_pull = full["proj"][sub].astype(float)
 tfr_no_pull[:, k, :] = no_pull[sub]
@@ -285,20 +287,20 @@ ax1.plot(xs_hist[past], F[k][past], color=OBSERVED, lw=2.4)
 ax1.plot(xs_joined, np.r_[F[k][-1], u.tfr.values], color=UN, lw=2)
 draw(ax1, xs_joined, full["proj"][:, k, :], no_pull, start=F[k][-1])
 ax1.set(ylim=(0, 2.6), xlim=(1985, 2100), xticks=[2000, 2050, 2100], ylabel="Children per woman")
-ax1.set_title("Fertility", loc="center", fontsize=13.5)
+ax1.set_title("Fertility", loc="center", fontsize=15 if SLIDES else 13.5)
 ys, yf = np.arange(1985, 2024), np.arange(2023, 2101)
 ax2.plot(ys, medium.loc[ys], color=OBSERVED, lw=2.4)
 ax2.plot(yf, medium.loc[yf], color=UN, lw=2)
 ax2.plot(yf, constant.loc[yf], color=UN, lw=1.6, ls=":")
 draw(ax2, years, korea_with, korea_without)
 ax2.set(ylim=(0, 60), xlim=(1985, 2100), xticks=[2000, 2050, 2100], ylabel="Population (millions)")
-ax2.set_title("Population", loc="center", fontsize=13.5)
+ax2.set_title("Population", loc="center", fontsize=15 if SLIDES else 13.5)
 fig.legend(handles=[Line2D([], [], color=OBSERVED, lw=2.4, label="Observed"),
                     Line2D([], [], color=UN, lw=2, label="UN median"),
                     Line2D([], [], color=UN, lw=1.6, ls=":", label="UN, constant fertility"),
                     Line2D([], [], color=OURS, lw=2.4, label="Our model with the pull (band: 95%)"),
                     Line2D([], [], color=INK_SOFT, lw=2.4, ls="--", label="Our model without the pull (thin: 95%)")],
-           loc="upper center", ncol=2, fontsize=12 if SLIDES else 10.5, bbox_to_anchor=(0.5, 1.03))
+           loc="upper center", ncol=2, fontsize=13.5 if SLIDES else 10.5, bbox_to_anchor=(0.5, 1.03))
 footnote(fig, ax1, "Without the pull: Phase III as a random walk for Korea (rho = 1), floored at 0.5 child as in "
                    "the UN model; same random draws.\nMortality and migration at UN medians. "
                    "Sources: our re-implementation; UN WPP 2024.")
